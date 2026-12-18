@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 project(ComptonPET LANGUAGES CXX)
 
-find_package(Geant4 REQUIRED)
+find_package(Geant4 REQUIRED ui_all vis_all)
 include(${Geant4_USE_FILE})
 
 add_executable(comptonpet

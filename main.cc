@@ -3,7 +3,9 @@
 
 #include "G4PhysListFactory.hh"
 #include "G4RunManager.hh"
+#include "G4UIExecutive.hh"
 #include "G4UImanager.hh"
+#include "G4VisExecutive.hh"
 #include "G4VModularPhysicsList.hh"
 #include "G4ios.hh"
 
@@ -35,6 +37,15 @@ int main(int argc, char** argv) {
     return G4UImanager::GetUIpointer()->ApplyCommand(command) == 0 ? 0 : 1;
   }
 
-  runManager->BeamOn(10);
+  auto visualizationManager = std::make_unique<G4VisExecutive>();
+  visualizationManager->Initialize();
+
+  G4UIExecutive ui(argc, argv);
+  const G4int status =
+      G4UImanager::GetUIpointer()->ApplyCommand("/control/execute macros/vis.mac");
+  if (status != 0) {
+    return 1;
+  }
+  ui.SessionStart();
   return 0;
 }
