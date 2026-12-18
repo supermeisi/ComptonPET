@@ -1,0 +1,40 @@
+#include "ActionInitialization.hh"
+#include "DetectorConstruction.hh"
+
+#include "G4PhysListFactory.hh"
+#include "G4RunManager.hh"
+#include "G4UImanager.hh"
+#include "G4VModularPhysicsList.hh"
+#include "G4ios.hh"
+
+#include <memory>
+#include <string>
+
+int main(int argc, char** argv) {
+  if (argc > 2) {
+    G4cerr << "Usage: " << argv[0] << " [macro-file]" << G4endl;
+    return 1;
+  }
+
+  auto runManager = std::make_unique<G4RunManager>();
+  runManager->SetUserInitialization(new comptonpet::DetectorConstruction);
+
+  G4PhysListFactory physicsListFactory;
+  std::unique_ptr<G4VModularPhysicsList> physicsList(
+      physicsListFactory.GetReferencePhysList("FTFP_BERT"));
+  if (!physicsList) {
+    G4cerr << "Could not create the FTFP_BERT physics list." << G4endl;
+    return 1;
+  }
+  runManager->SetUserInitialization(physicsList.release());
+  runManager->SetUserInitialization(new comptonpet::ActionInitialization);
+  runManager->Initialize();
+
+  if (argc == 2) {
+    const std::string command = "/control/execute " + std::string(argv[1]);
+    return G4UImanager::GetUIpointer()->ApplyCommand(command) == 0 ? 0 : 1;
+  }
+
+  runManager->BeamOn(10);
+  return 0;
+}
