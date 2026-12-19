@@ -9,17 +9,33 @@
 #include "G4VModularPhysicsList.hh"
 #include "G4ios.hh"
 
+#include <exception>
 #include <memory>
 #include <string>
 
 int main(int argc, char** argv) {
-  if (argc > 2) {
-    G4cerr << "Usage: " << argv[0] << " [macro-file]" << G4endl;
-    return 1;
+  std::string geometryPath;
+  std::string macroPath;
+  for (int i = 1; i < argc; ++i) {
+    const std::string argument = argv[i];
+    if (argument == "--geometry" && i + 1 < argc && geometryPath.empty()) {
+      geometryPath = argv[++i];
+      if (geometryPath.empty()) {
+        G4cerr << "Geometry path must not be empty." << G4endl;
+        return 1;
+      }
+    } else if (!argument.empty() && argument[0] != '-' && macroPath.empty()) {
+      macroPath = argument;
+    } else {
+      G4cerr << "Usage: " << argv[0]
+             << " [--geometry geometry.json] [macro-file]" << G4endl;
+      return 1;
+    }
   }
 
   auto runManager = std::make_unique<G4RunManager>();
-  runManager->SetUserInitialization(new comptonpet::DetectorConstruction);
+  runManager->SetUserInitialization(
+      new comptonpet::DetectorConstruction(geometryPath));
 
   G4PhysListFactory physicsListFactory;
   std::unique_ptr<G4VModularPhysicsList> physicsList(
@@ -30,17 +46,22 @@ int main(int argc, char** argv) {
   }
   runManager->SetUserInitialization(physicsList.release());
   runManager->SetUserInitialization(new comptonpet::ActionInitialization);
-  runManager->Initialize();
+  try {
+    runManager->Initialize();
+  } catch (const std::exception& error) {
+    G4cerr << "Failed to initialize detector: " << error.what() << G4endl;
+    return 1;
+  }
 
-  if (argc == 2) {
-    const std::string command = "/control/execute " + std::string(argv[1]);
+  if (!macroPath.empty()) {
+    const std::string command = "/control/execute " + macroPath;
     return G4UImanager::GetUIpointer()->ApplyCommand(command) == 0 ? 0 : 1;
   }
 
   auto visualizationManager = std::make_unique<G4VisExecutive>();
   visualizationManager->Initialize();
 
-  G4UIExecutive ui(argc, argv);
+  G4UIExecutive ui(1, argv);
   const G4int status =
       G4UImanager::GetUIpointer()->ApplyCommand("/control/execute macros/vis.mac");
   if (status != 0) {

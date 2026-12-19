@@ -1,0 +1,8 @@
+world:
+  material: G4_AIR
+  size: [1000, 1000, 1000]
+volumes:
+  - name: Target
+    material: G4_WATER
+    size: [100, 100, 100]
+    position: [0, 0, 0]
