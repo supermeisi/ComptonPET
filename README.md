@@ -31,6 +31,32 @@ Run a batch macro:
 
 The default geometry display is configured by `macros/vis.mac`.
 
+### Python subprocess wrapper
+
+The wrapper runs the built simulation as a subprocess, forwarding its output
+and exit status. Paths are relative to the current working directory:
+
+```sh
+python3 scripts/run_simulation.py macros/run.mac
+python3 scripts/run_simulation.py --geometry geometry.json --input primaries.root macros/run.mac
+```
+
+Omit the macro for the interactive UI. Use `--executable` to select a
+different build. The interactive UI expects `macros/vis.mac` relative to the
+current working directory, just like the executable.
+
+The wrapper can also be imported from Python:
+
+```python
+from scripts.run_simulation import run_simulation
+
+run_simulation("macros/run.mac", geometry="geometry.json")
+```
+
+The function waits for completion and returns a `subprocess.CompletedProcess`.
+It raises `subprocess.CalledProcessError` for a nonzero exit status and
+`OSError` if the executable cannot be started.
+
 ## ROOT primary events
 
 The generator requires Python 3 and PyROOT from a ROOT installation configured
