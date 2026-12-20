@@ -31,6 +31,32 @@ Run a batch macro:
 
 The default geometry display is configured by `macros/vis.mac`.
 
+## ROOT primary events
+
+The generator requires Python 3 and PyROOT from a ROOT installation configured
+for that Python interpreter (for example, by sourcing ROOT's `thisroot.sh`).
+It creates a ROOT `TTree` named `primaries`, with one gamma per event:
+
+```sh
+python3 scripts/generate_primaries.py primaries.root --events 10 \
+  --energy 0.511 --position 0 0 -200 --direction 0 0 1
+./build/comptonpet --input primaries.root macros/run.mac
+```
+
+The output file is overwritten. Energy is in MeV, position is in mm, and
+direction is normalized. Defaults match the built-in particle gun: a 1 MeV
+gamma at (0, 0, -200) mm traveling along +z. Use `--help` for all options.
+Each event is identical; this generator does not sample a distribution.
+
+The tree contains scalar double branches `energy_MeV`, `x_mm`, `y_mm`,
+`z_mm`, `dx`, `dy`, and `dz`. The application reads one row per Geant4 event,
+in order, across successive runs; it reports an error if the file runs out.
+Set `/run/beamOn` to at most the number of remaining rows. `--input` can be
+combined with `--geometry`, in either order. Without `--input`, the original
+particle gun and its Geant4 UI commands are unchanged. ROOT itself is not
+required to build the application: Geant4's ROOT analysis reader reads the
+file.
+
 ## Geometry from YAML
 
 The converter requires Python 3 and PyYAML (`python3 -m pip install -r
